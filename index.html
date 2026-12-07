@@ -31,14 +31,28 @@
       align-items: center;
       background-color: var(--tg-theme-secondary-bg-color, #f7f7f7);
     }
+    .product-card.out-of-stock {
+      opacity: 0.6;
+      background-color: var(--tg-theme-secondary-bg-color, #eeeeee);
+    }
     .prod-title {
       font-weight: bold;
       font-size: 15px;
     }
     .prod-price {
       font-size: 13px;
-      opacity: 0.8;
+      opacity: 0.85;
       margin-top: 4px;
+    }
+    .badge-oos {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      border-radius: 6px;
+      background-color: #fde8e8;
+      color: #c81e1e;
     }
     .qty-box {
       display: flex;
@@ -54,6 +68,10 @@
       cursor: pointer;
       background-color: var(--tg-theme-button-color, #2481cc);
       color: var(--tg-theme-button-text-color, #ffffff);
+    }
+    button.qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
     .qty-val {
       min-width: 20px;
@@ -135,14 +153,16 @@
     tg.expand();
 
     const products = [
-      { id: "cos_1", name: "Vitamin C Serum (30ml)", price: 18500 },
-      { id: "cos_2", name: "Velvet Matte Lip Tint", price: 12000 },
-      { id: "cos_3", name: "Hydrating Cleansing Foam", price: 14500 },
-      { id: "cos_4", name: "Sunscreen SPF50+ PA++++", price: 16000 }
+      { id: "cos_1", name: "Vitamin C Serum (30ml)", price: 18500, inStock: true },
+      { id: "cos_2", name: "Velvet Matte Lip Tint", price: 12000, inStock: false },
+      { id: "cos_3", name: "Hydrating Cleansing Foam", price: 14500, inStock: true },
+      { id: "cos_4", name: "Sunscreen SPF50+ PA++++", price: 16000, inStock: true }
     ];
 
     const quantities = {};
-    products.forEach(p => (quantities[p.id] = 0));
+    products.forEach(p => {
+      quantities[p.id] = 0;
+    });
 
     const listEl = document.getElementById("product-list");
     const totalEl = document.getElementById("total-amount");
@@ -152,17 +172,22 @@
     function renderProducts() {
       listEl.innerHTML = "";
       products.forEach(prod => {
+        const disabledAttr = prod.inStock ? "" : "disabled";
+        const cardClass = prod.inStock ? "product-card" : "product-card out-of-stock";
+        const stockBadge = prod.inStock ? "" : `<div class="badge-oos">Out of Stock (ပစ္စည်းပြတ်နေပါသည်)</div>`;
+
         const card = document.createElement("div");
-        card.className = "product-card";
+        card.className = cardClass;
         card.innerHTML = `
           <div>
             <div class="prod-title">${prod.name}</div>
             <div class="prod-price">${prod.price.toLocaleString()} ကျပ်</div>
+            ${stockBadge}
           </div>
           <div class="qty-box">
-            <button class="qty-btn" onclick="changeQty('${prod.id}', -1)">-</button>
+            <button class="qty-btn" onclick="changeQty('${prod.id}', -1)" ${disabledAttr}>-</button>
             <span class="qty-val" id="qty-${prod.id}">${quantities[prod.id]}</span>
-            <button class="qty-btn" onclick="changeQty('${prod.id}', 1)">+</button>
+            <button class="qty-btn" onclick="changeQty('${prod.id}', 1)" ${disabledAttr}>+</button>
           </div>
         `;
         listEl.appendChild(card);
@@ -171,6 +196,9 @@
     }
 
     function changeQty(id, delta) {
+      const prod = products.find(p => p.id === id);
+      if (!prod || !prod.inStock) return;
+
       quantities[id] = Math.max(0, (quantities[id] || 0) + delta);
       document.getElementById(`qty-${id}`).innerText = quantities[id];
       updateTotal();
@@ -179,7 +207,9 @@
     function updateTotal() {
       let total = 0;
       products.forEach(prod => {
-        total += prod.price * quantities[prod.id];
+        if (prod.inStock) {
+          total += prod.price * quantities[prod.id];
+        }
       });
       totalEl.innerText = total.toLocaleString();
       return total;
@@ -189,7 +219,7 @@
       if (isSubmitting) return;
 
       const selectedItems = products
-        .filter(p => quantities[p.id] > 0)
+        .filter(p => p.inStock && quantities[p.id] > 0)
         .map(p => ({
           id: p.id,
           name: p.name,
@@ -202,7 +232,7 @@
       const address = document.getElementById("address").value.trim();
 
       if (selectedItems.length === 0) {
-        alert("ကျေးဇူးပြု၍ Cosmetics ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
+        alert("လက်ကျန်ရှိသော Cosmetics ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
         return;
       }
 
