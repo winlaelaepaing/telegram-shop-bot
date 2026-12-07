@@ -2,7 +2,7 @@ import json
 import logging
 import os
 from dotenv import load_dotenv
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram import KeyboardButton, ReplyKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
@@ -34,13 +34,14 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     user_name = update.effective_user.first_name if update.effective_user else "Customer"
-    keyboard = InlineKeyboardMarkup([
-        [InlineKeyboardButton("🛍️ Shop Web App ဖွင့်ရန်", web_app=WebAppInfo(url=WEB_APP_URL))]
-    ])
+    keyboard = ReplyKeyboardMarkup(
+        [[KeyboardButton("💄 Cosmetics Shop ဖွင့်ရန်", web_app=WebAppInfo(url=WEB_APP_URL))]],
+        resize_keyboard=True,
+    )
 
     await update.message.reply_text(
-        f"မင်္ဂလာပါ {user_name}! 🛒\n"
-        "အောက်ပါ ခလုတ်ကို နှိပ်ပြီး Web App ထဲမှ ပစ္စည်းများ ရွေးချယ်မှာယူနိုင်ပါတယ် -",
+        f"မင်္ဂလာပါ {user_name}! ✨\n"
+        "အောက်ပါ ခလုတ်ကို နှိပ်ပြီး Cosmetics ပစ္စည်းများ ရွေးချယ်မှာယူနိုင်ပါတယ် -",
         reply_markup=keyboard,
     )
 
@@ -59,10 +60,16 @@ async def handle_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE
         return
 
     items = order_data.get("items", [])
+    phone = str(order_data.get("phone", "")).strip()
+    address = str(order_data.get("address", "")).strip()
     total = order_data.get("total", 0)
 
     if not isinstance(items, list) or not items:
         await update.message.reply_text("ရွေးချယ်ထားတဲ့ ပစ္စည်း မရှိပါ။")
+        return
+
+    if not phone or not address:
+        await update.message.reply_text("ဖုန်းနံပါတ်နှင့် ပို့ရမယ့် လိပ်စာ ပြည့်စုံစွာ ထည့်သွင်းရန် လိုအပ်ပါသည်။")
         return
 
     try:
@@ -83,15 +90,19 @@ async def handle_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE
     await update.message.reply_text(
         "✅ မှာယူမှု လက်ခံရရှိပါပြီ!\n\n"
         f"{item_lines}\n\n"
-        f"စုစုပေါင်း: {total_int:,} ကျပ်\n"
-        "Admin ဘက်မှ ဆက်သွယ်အတည်ပြုပေးပါမယ်။"
+        f"📞 ဖုန်းနံပါတ်: {phone}\n"
+        f"📍 လိပ်စာ: {address}\n"
+        f"စုစုပေါင်း: {total_int:,} ကျပ်\n\n"
+        "Admin ဘက်မှ အမြန်ဆုံး ဆက်သွယ်အတည်ပြုပေးပါမယ်။"
     )
 
     if ADMIN_CHAT_ID:
         admin_text = (
-            "📦 Web App Order အသစ် ဝင်လာပါတယ်!\n\n"
+            "💄 Cosmetics Order အသစ် ဝင်လာပါတယ်!\n\n"
             f"• ဝယ်သူ: {buyer_name} ({buyer_username})\n"
-            f"• User ID: {buyer_id}\n\n"
+            f"• User ID: {buyer_id}\n"
+            f"• ဖုန်းနံပါတ်: {phone}\n"
+            f"• လိပ်စာ: {address}\n\n"
             f"{item_lines}\n\n"
             f"စုစုပေါင်း: {total_int:,} ကျပ်"
         )
@@ -112,7 +123,7 @@ def main() -> None:
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_web_app_data))
 
-    logger.info("Shop Web App Bot is running...")
+    logger.info("Cosmetics Shop Web App Bot is running...")
     app.run_polling(drop_pending_updates=True)
 
 
