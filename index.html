@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Shop Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background-color: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #111111);
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+    .product-card {
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--tg-theme-secondary-bg-color, #f7f7f7);
+    }
+    .prod-title {
+      font-weight: bold;
+      font-size: 15px;
+    }
+    .prod-price {
+      font-size: 13px;
+      opacity: 0.8;
+      margin-top: 4px;
+    }
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.qty-btn {
+      width: 30px;
+      height: 30px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background-color: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+    .qty-val {
+      min-width: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .summary {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      background-color: var(--tg-theme-secondary-bg-color, #f0f4f8);
+      font-weight: bold;
+    }
+    .order-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background-color: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+  </style>
+</head>
+<body>
+  <h2>🛍️ ဈေးဝယ်စာရင်း</h2>
+  <div id="product-list"></div>
+
+  <div class="summary">
+    စုစုပေါင်း ကျသင့်ငွေ: <span id="total-amount">0</span> ကျပ်
+  </div>
+
+  <button class="order-btn" id="submit-order">Order မှာယူမည်</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const products = [
+      { id: "item_1", name: "လက်ဖက်ရည်ကြမ်းထုပ်", price: 3500 },
+      { id: "item_2", name: "မြေပဲယိုဘူး", price: 4000 },
+      { id: "item_3", name: "ကော်ဖီမစ်ထုပ် (၂၀ ထုပ်)", price: 8500 }
+    ];
+
+    const quantities = {};
+    products.forEach(p => (quantities[p.id] = 0));
+
+    const listEl = document.getElementById("product-list");
+    const totalEl = document.getElementById("total-amount");
+
+    function renderProducts() {
+      listEl.innerHTML = "";
+      products.forEach(prod => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <div>
+            <div class="prod-title">${prod.name}</div>
+            <div class="prod-price">${prod.price.toLocaleString()} ကျပ်</div>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" onclick="changeQty('${prod.id}', -1)">-</button>
+            <span class="qty-val" id="qty-${prod.id}">${quantities[prod.id]}</span>
+            <button class="qty-btn" onclick="changeQty('${prod.id}', 1)">+</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+      updateTotal();
+    }
+
+    function changeQty(id, delta) {
+      quantities[id] = Math.max(0, (quantities[id] || 0) + delta);
+      document.getElementById(`qty-${id}`).innerText = quantities[id];
+      updateTotal();
+    }
+
+    function updateTotal() {
+      let total = 0;
+      products.forEach(prod => {
+        total += prod.price * quantities[prod.id];
+      });
+      totalEl.innerText = total.toLocaleString();
+      return total;
+    }
+
+    document.getElementById("submit-order").addEventListener("click", () => {
+      const selectedItems = products
+        .filter(p => quantities[p.id] > 0)
+        .map(p => ({
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          qty: quantities[p.id],
+          subtotal: p.price * quantities[p.id]
+        }));
+
+      if (selectedItems.length === 0) {
+        tg.showAlert("ကျေးဇူးပြု၍ ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
+        return;
+      }
+
+      const payload = {
+        items: selectedItems,
+        total: updateTotal()
+      };
+
+      tg.sendData(JSON.stringify(payload));
+    });
+
+    renderProducts();
+  </script>
+</body>
+</html>
