@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Shop Mini App</title>
+  <title>Cosmetics Shop Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     body {
@@ -16,6 +16,10 @@
     h2 {
       margin-top: 0;
       font-size: 20px;
+    }
+    h3 {
+      font-size: 16px;
+      margin: 16px 0 8px;
     }
     .product-card {
       border: 1px solid #ddd;
@@ -56,8 +60,31 @@
       text-align: center;
       font-weight: bold;
     }
+    .form-group {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background-color: var(--tg-theme-secondary-bg-color, #f9f9f9);
+      color: var(--tg-theme-text-color, #111111);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
     .summary {
-      margin-top: 16px;
+      margin-top: 14px;
       padding: 12px;
       border-radius: 10px;
       background-color: var(--tg-theme-secondary-bg-color, #f0f4f8);
@@ -75,11 +102,26 @@
       background-color: var(--tg-theme-button-color, #2481cc);
       color: var(--tg-theme-button-text-color, #ffffff);
     }
+    .order-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
-  <h2>🛍️ ဈေးဝယ်စာရင်း</h2>
+  <h2>💄 Cosmetics ဈေးဝယ်စာရင်း</h2>
   <div id="product-list"></div>
+
+  <h3>🚚 ပို့ဆောင်ရန် အချက်အလက်</h3>
+  <div class="form-group">
+    <label for="phone">ဖုန်းနံပါတ် *</label>
+    <input type="tel" id="phone" placeholder="ဥပမာ - 09xxxxxxxxx" required />
+  </div>
+
+  <div class="form-group">
+    <label for="address">ပို့ရမယ့် လိပ်စာ *</label>
+    <textarea id="address" placeholder="လမ်း၊ ရပ်ကွက်၊ မြို့နယ် / မြို့ အပြည့်အစုံ ရေးပါ" required></textarea>
+  </div>
 
   <div class="summary">
     စုစုပေါင်း ကျသင့်ငွေ: <span id="total-amount">0</span> ကျပ်
@@ -93,9 +135,10 @@
     tg.expand();
 
     const products = [
-      { id: "item_1", name: "လက်ဖက်ရည်ကြမ်းထုပ်", price: 3500 },
-      { id: "item_2", name: "မြေပဲယိုဘူး", price: 4000 },
-      { id: "item_3", name: "ကော်ဖီမစ်ထုပ် (၂၀ ထုပ်)", price: 8500 }
+      { id: "cos_1", name: "Vitamin C Serum (30ml)", price: 18500 },
+      { id: "cos_2", name: "Velvet Matte Lip Tint", price: 12000 },
+      { id: "cos_3", name: "Hydrating Cleansing Foam", price: 14500 },
+      { id: "cos_4", name: "Sunscreen SPF50+ PA++++", price: 16000 }
     ];
 
     const quantities = {};
@@ -155,13 +198,28 @@
           subtotal: p.price * quantities[p.id]
         }));
 
+      const phone = document.getElementById("phone").value.trim();
+      const address = document.getElementById("address").value.trim();
+
       if (selectedItems.length === 0) {
-        alert("ကျေးဇူးပြု၍ ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
+        alert("ကျေးဇူးပြု၍ Cosmetics ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
+        return;
+      }
+
+      if (!phone) {
+        alert("ကျေးဇူးပြု၍ ဖုန်းနံပါတ် ထည့်သွင်းပါ။");
+        return;
+      }
+
+      if (!address) {
+        alert("ကျေးဇူးပြု၍ ပို့ရမယ့် လိပ်စာ ထည့်သွင်းပါ။");
         return;
       }
 
       const payload = {
         items: selectedItems,
+        phone: phone,
+        address: address,
         total: updateTotal()
       };
 
