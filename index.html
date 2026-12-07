@@ -103,6 +103,8 @@
 
     const listEl = document.getElementById("product-list");
     const totalEl = document.getElementById("total-amount");
+    const submitBtn = document.getElementById("submit-order");
+    let isSubmitting = false;
 
     function renderProducts() {
       listEl.innerHTML = "";
@@ -140,7 +142,9 @@
       return total;
     }
 
-    document.getElementById("submit-order").addEventListener("click", () => {
+    submitBtn.addEventListener("click", () => {
+      if (isSubmitting) return;
+
       const selectedItems = products
         .filter(p => quantities[p.id] > 0)
         .map(p => ({
@@ -152,7 +156,7 @@
         }));
 
       if (selectedItems.length === 0) {
-        tg.showAlert("ကျေးဇူးပြု၍ ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
+        alert("ကျေးဇူးပြု၍ ပစ္စည်းအနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။");
         return;
       }
 
@@ -161,7 +165,13 @@
         total: updateTotal()
       };
 
-      tg.sendData(JSON.stringify(payload));
+      if (tg && typeof tg.sendData === "function") {
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        tg.sendData(JSON.stringify(payload));
+      } else {
+        alert("Telegram Bot ခလုတ်မှတစ်ဆင့် ဖွင့်ပြီး မှာယူပါ။");
+      }
     });
 
     renderProducts();
